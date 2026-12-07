@@ -1,0 +1,11 @@
+# OpenMC generated run artifacts (regenerate by running the scripts)
+*.h5
+*.xml
+tallies.out
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
