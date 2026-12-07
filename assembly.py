@@ -1,9 +1,16 @@
 import openmc
+from states import STATES
+import materials
+
+# === 0. State
+state = 'hot'                      #'hot' or 'cold', sets the reactor temperature state
+s = STATES[state]
+mats = materials.build_materials(state)
 
 class FuelPin:
-    def __init__(self, materials, central_r=0.100, fuel_r=0.450, cladding_r=0.525, gap_r=0.465):
+    def __init__(self, mats, central_r=s['central_r'], fuel_r=s['fuel_r'], cladding_r=s['cladding_r'], gap_r=s['gap_r']):
         #--- stash of information for the pin to self build
-        self.m          = materials
+        self.m          = mats
         self.central_r  = central_r
         self.fuel_r     = fuel_r
         self.cladding_r = cladding_r
@@ -21,7 +28,7 @@ class FuelPin:
         fuel_region     = +center_gap_r & -fuel_outer_r
         gap_region      = +fuel_outer_r & -fuel_gap_r
         clad_region     = +fuel_gap_r & -cladding_out_r
-        lead_region    = +cladding_out_r
+        lead_region     = +cladding_out_r
 
         #=== 3. Cells ===
         center_cell = openmc.Cell(fill=self.m.mat_he, region=center_region)
@@ -36,8 +43,8 @@ class FuelPin:
         return root_universe
 
 class DummyPin:
-    def __init__(self, materials, inner_r=0.550, outer_r=0.600):
-        self.m          = materials
+    def __init__(self, mats, inner_r=s['d_central_r'], outer_r=s['d_cladding_r']):
+        self.m          = mats
         self.inner_r    = inner_r
         self.outer_r    = outer_r
 
@@ -61,8 +68,8 @@ class DummyPin:
         return root_universe
 
 class Assembly:
-    def __init__(self, materials):
-        self.m = materials
+    def __init__(self, mats):
+        self.m = mats
 
     def build(self):
         fuel_u  = FuelPin(self.m).build()
@@ -72,7 +79,7 @@ class Assembly:
         #=== 1. Lattice Universe
         lat = openmc.HexLattice()
         lat.center  = (0.0, 0.0)
-        lat.pitch   = (1.360,)
+        lat.pitch   = (s['p_pitch'],)
         lat.orientation = 'y'
         lat.outer   = lead_u
 
@@ -87,38 +94,41 @@ class Assembly:
         ]
         #=== 2. Bounding Root
         # inner_hex: now an internal interface — drop boundary_type
-        inner_hex = openmc.model.HexagonalPrism(edge_length=15.60/3**0.5, orientation='y')
-        outer_hex = openmc.model.HexagonalPrism(edge_length=16.30/3**0.5, orientation='y')
-        bound_hex = openmc.model.HexagonalPrism(edge_length=16.70/3**0.5, orientation='y',
+        inner_hex = openmc.model.HexagonalPrism(edge_length=s['wrapper_i']/3**0.5, orientation='y')
+        outer_hex = openmc.model.HexagonalPrism(edge_length=s['wrapper_o']/3**0.5, orientation='y')
+        bound_hex = openmc.model.HexagonalPrism(edge_length=s['SA_pitch']/3**0.5, orientation='y',
                                                 boundary_type='reflective')
 
-        lat_cell  = openmc.Cell(fill=lat,            region=-inner_hex)                 # pin lattice
-        wrap_cell = openmc.Cell(fill=self.m.mat_aim1, region=+inner_hex & -outer_hex)   # AIM1 wrapper
-        gap_cell  = openmc.Cell(fill=self.m.mat_pb,   region=+outer_hex & -bound_hex)   # inter-assembly lead gap
+        z0 = openmc.ZPlane(z0=-0.5, boundary_type='reflective')
+        z1 = openmc.ZPlane(z0=+0.5, boundary_type='reflective')
+        lat_cell  = openmc.Cell(fill=lat,             region=-inner_hex & +z0 & -z1)
+        wrap_cell = openmc.Cell(fill=self.m.mat_aim1, region=+inner_hex & -outer_hex & +z0 & -z1)
+        gap_cell  = openmc.Cell(fill=self.m.mat_pb,   region=+outer_hex & -bound_hex & +z0 & -z1)
 
         root = openmc.Universe(cells=[lat_cell, wrap_cell, gap_cell])
         return root
 
 if __name__ == "__main__":
-    import materials
-    root = Assembly(materials).build()
+    root = Assembly(mats).build()
     geom = openmc.Geometry(root)
     geom.export_to_xml()
 
     src = openmc.IndependentSource(
-        space=openmc.stats.Box((-7.5, -7.5, -1), (7.5, 7.5, 1)),
+        space=openmc.stats.Box((-9, -9, -0.5), (9, 9, 0.5)),
+        constraints={'fissionable': True},
         energy=openmc.stats.Watt())
-    s = openmc.Settings()
-    s.source = [src]
-    s.batches   = 550
-    s.inactive  = 350        # was 40 — let the source converge
-    s.particles = 50000      # was 10000 — drives the stat error down toward the pin's ±30 pcm
+    settings = openmc.Settings()
+    settings.temperature = {'method': 'interpolation'}
+    settings.source = [src]
+    settings.batches   = 250
+    settings.inactive  = 100        
+    settings.particles = 20000      
 
     ent = openmc.RegularMesh()
-    ent.lower_left  = (-8, -8, -1)
-    ent.upper_right = ( 8,  8,  1)
+    ent.lower_left  = (-10, -10, -0.5)
+    ent.upper_right = ( 10,  10,  0.5)
     ent.dimension   = (10, 10, 1)
-    s.entropy_mesh  = ent     # OpenMC prints entropy per batch; it should plateau before batch 100
-    s.export_to_xml()
+    settings.entropy_mesh  = ent     
+    settings.export_to_xml()
 
     openmc.run()

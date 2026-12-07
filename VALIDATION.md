@@ -18,9 +18,9 @@ All Δ values are reported as-is — these are reproductions, not tuned to zero.
 | Pin cell | cold | 1.37328 ± 51 pcm | 1.37143 | +185 | JEFF 3.3 |
 | Fuel assembly | cold | 1.30041 ± 21 pcm | 1.29830 | **+211** | ENDF/B-VIII.0 |
 | Control super-cell | cold | 1.11843 ± 28 pcm | 1.11679 | **+164** | ENDF/B-VIII.0 |
-| Pin cell | hot | *pending (A6)* | 1.35329 | — | ENDF/B-VIII.0 |
-| Fuel assembly | hot | *pending (A6)* | 1.28422 | — | ENDF/B-VIII.0 |
-| Control super-cell | hot | *pending (A6)* | 1.10454 | — | ENDF/B-VIII.0 |
+| Pin cell | hot | 1.35527 ± 49 pcm | 1.35329 | +198 | ENDF/B-VIII.0 |
+| Fuel assembly | hot | 1.28648 ± 37 pcm | 1.28422 | +226 | ENDF/B-VIII.0 |
+| Control super-cell | hot | 1.10660 ± 31 pcm | 1.10454 | +206 | ENDF/B-VIII.0 |
 
 ## Stage notes
 
@@ -45,6 +45,17 @@ Inner fuel assembly: HexLattice of 126 fuel pins + 1 central He dummy, AIM1 wrap
 ### Control super-cell (A5)
 A central control-rod assembly surrounded by rings of fuel assemblies (1 control + 6 + 12 fuel, reflective). k = 1.11843 ± 28 pcm vs 1.11679 (+164 pcm). The assembly → super-cell drop reproduces the B₄C control worth within ~50 pcm. Control cluster geometry (from Vitali Fig 3b / Table III): **31 B₄C rods** — a four-ring hex (center filled; the six outer-ring corner positions are lead) at 22.4 mm pin pitch — inside a circular bore (r = 7.8 cm), an AIM1 steel block out to the 16.30 hex, and a lead gap to the 16.70 edge. Run: 150 inactive / 300 active / 20,000 particles; entropy flat from batch 1 after bounding the source axially (reflective z-planes) and matching the entropy mesh.
 
+### Hot full power (A6)
+All three configurations repeated at operating temperature (fuel 1200 K, absorbers 900 K, structure 700 K) with thermally-expanded geometry and hot densities, selected by a single `state='hot'` switch (`states.py`) that both materials and geometry read from — no forked files. Cross-sections interpolated in temperature (`settings.temperature = {'method': 'interpolation'}`); 1200/900 K are exact ENDF/B-VIII.0 grid points, 700 K interpolates off 600/900.
+
+| Config | Your feedback (cold→hot) | Benchmark | Δ |
+|---|---|---|---|
+| Pin | −1161 pcm | −1158 | +3 |
+| Assembly | −1393 pcm | −1408 | −15 |
+| Super-cell | −1183 pcm | −1225 | −42 (1σ) |
+
+**Negative temperature coefficient confirmed at every level** — k drops cold→hot throughout (Doppler broadening of ²³⁸U capture + coolant-density reduction). The ~+200 pcm absolute systematic cancels in the feedback, so each ΔT reactivity matches the benchmark within 1σ. Structural thermal expansion uses the single linear factor implied by Table II (1.007319, uniform across all steel dims); the B₄C control pellet is held at cold radius (its expansion coefficient isn't in the benchmark tables, and the effect on a black absorber is negligible) — the one derived-not-exact value, flagged here for honesty.
+
 ## Reproducibility
 - **OpenMC** 0.15.3; **data**: ENDF/B-VIII.0 (primary), JEFF 3.3 (A3 cross-check). Set `OPENMC_CROSS_SECTIONS` to the chosen library *before* importing the materials module.
 - Each configuration's geometry and run settings live in its script (`materials.py`, `pin.py`, `assembly.py`, `super_asm.py`, `postprocess.py`).
@@ -52,4 +63,4 @@ A central control-rod assembly surrounded by rings of fuel assemblies (1 control
 - Statepoint `.h5` files are not committed — regenerate by running the scripts.
 
 ## Status
-**Phase A (cold validation spine) complete** — pin, assembly, and super-cell all validated. Remaining: **A6** hot full-power states (fuel 1200 K / absorbers 900 K / structure 700 K, thermally expanded) to confirm the negative temperature coefficient.
+**Phase A complete** — all six benchmark states (pin / assembly / super-cell, cold and hot) reproduced within a consistent ~+200 pcm systematic, with the cold→hot reactivity feedback matching the benchmark within 1σ at every level. Next: Phase B (predictive extensions past the benchmark — staged temperatures, axial detail, full core).
