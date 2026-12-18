@@ -17,7 +17,7 @@ Full per-stage notes, method, and reproducibility detail: **[VALIDATION.md](VALI
 
 A single ~+200 pcm systematic, born at the pin cell and carried cleanly through assembly and temperature — one explainable residual, not six independent errors. It cancels in the cold→hot feedback, so the negative temperature coefficient matches the benchmark within ~1σ at every level (yours−bench: −3 / +15 / +42 pcm).
 
-## Reproduce
+## Reproduce 
 
 ```bash
 # requires OpenMC 0.15.3 and ENDF/B-VIII.0 cross-sections
