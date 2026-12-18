@@ -48,11 +48,11 @@ A central control-rod assembly surrounded by rings of fuel assemblies (1 control
 ### Hot full power (A6)
 All three configurations repeated at operating temperature (fuel 1200 K, absorbers 900 K, structure 700 K) with thermally-expanded geometry and hot densities, selected by a single `state='hot'` switch (`states.py`) that both materials and geometry read from — no forked files. Cross-sections interpolated in temperature (`settings.temperature = {'method': 'interpolation'}`); 1200/900 K are exact ENDF/B-VIII.0 grid points, 700 K interpolates off 600/900.
 
-| Config | Your feedback (cold→hot) | Benchmark | Δ |
+| Config | Your feedback (cold→hot) | Benchmark | Δ (yours−bench, pcm) |
 |---|---|---|---|
-| Pin | −1161 pcm | −1158 | +3 |
-| Assembly | −1393 pcm | −1408 | −15 |
-| Super-cell | −1183 pcm | −1225 | −42 (1σ) |
+| Pin | −1161 pcm | −1158 | −3 |
+| Assembly | −1393 pcm | −1408 | +15 |
+| Super-cell | −1183 pcm | −1225 | +42 (1σ) |
 
 **Negative temperature coefficient confirmed at every level** — k drops cold→hot throughout (Doppler broadening of ²³⁸U capture + coolant-density reduction). The ~+200 pcm absolute systematic cancels in the feedback, so each ΔT reactivity matches the benchmark within 1σ. Structural thermal expansion uses the single linear factor implied by Table II (1.007319, uniform across all steel dims); the B₄C control pellet is held at cold radius (its expansion coefficient isn't in the benchmark tables, and the effect on a black absorber is negligible) — the one derived-not-exact value, flagged here for honesty.
 
